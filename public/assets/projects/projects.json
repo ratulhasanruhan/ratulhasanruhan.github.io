@@ -23,7 +23,8 @@
 	  "subtitle": "An AI-powered mental health and fitness app",
 	  "category": "Mobile Apps",
 	  "image": "emerge.webp",
-	  "url": "/experience/emerge-ai-mobile-application-developer/"
+	  "url": "https://ratulx.tech/projects/emerge-ai/",
+	  "relatedSlugs": ["emerge-ai-mobile-application-developer"]
 	},
 	{
 	  "title": "Junior Cambrian",

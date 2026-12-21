@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { branches, getEventsForItem } from "@/data/catalog";
+import { branches, experience, getEventsForItem } from "@/data/catalog";
 import type { PortfolioItem } from "@/data/types";
 
 function itemImages(item: PortfolioItem) {
@@ -42,6 +42,9 @@ export default function ItemDetail({ item }: { item: PortfolioItem }) {
     })),
   );
   const branch = branches.find((entry) => entry.id === item.branch);
+  const projectRole = item.kind === "project"
+    ? experience.find((role) => item.relatedSlugs?.includes(role.slug))
+    : undefined;
   const breadcrumb = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -80,8 +83,8 @@ export default function ItemDetail({ item }: { item: PortfolioItem }) {
             )}
           </div>
           <div className="item-detail-actions">
-            {item.href?.startsWith("/experience/") ? (
-              <Link className="primary-action item-detail-action" href={item.href}>
+            {projectRole ? (
+              <Link className="primary-action item-detail-action" href={`/experience/${projectRole.slug}/`}>
                 View my role <span aria-hidden="true">→</span>
               </Link>
             ) : item.href && (
