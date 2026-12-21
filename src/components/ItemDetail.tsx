@@ -80,7 +80,11 @@ export default function ItemDetail({ item }: { item: PortfolioItem }) {
             )}
           </div>
           <div className="item-detail-actions">
-            {item.href && (
+            {item.href?.startsWith("/experience/") ? (
+              <Link className="primary-action item-detail-action" href={item.href}>
+                View my role <span aria-hidden="true">→</span>
+              </Link>
+            ) : item.href && (
               <a className="primary-action item-detail-action" href={item.href} target="_blank" rel="noreferrer">
                 {item.kind === "writing" ? "Read the article" : item.kind === "publication" ? "View publication" : `Visit ${item.organization ?? "source"}`}
                 <span aria-hidden="true">↗</span>

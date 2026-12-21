@@ -129,25 +129,10 @@ export default function ContactSoil({ bangla = false, compact = false }: { bangl
           )}
         </div>}
 
-        <section className="portfolio-faq" aria-labelledby="portfolio-faq-title">
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
-          <div className="section-eyebrow"><span /> Common questions</div>
-          <h2 id="portfolio-faq-title">A few quick answers</h2>
-          <div className="portfolio-faq-list">
-            {faq.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>{question}</summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
         <div className="contact-ground" id="contact">
           <div className="contact-story">
             {compact ? (
               <>
-                <div className="section-eyebrow"><span /> Contact</div>
                 <h2 id="contact-title">Let&apos;s talk.</h2>
                 <div className="contact-actions">
                   <a className="primary-action" href={`mailto:${profile.email}`}>Email</a>
@@ -251,13 +236,27 @@ export default function ContactSoil({ bangla = false, compact = false }: { bangl
           </div>
         </div>
 
+        <section className="portfolio-faq" aria-labelledby="portfolio-faq-title">
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
+          <div className="section-eyebrow"><span /> Common questions</div>
+          <h2 id="portfolio-faq-title">A few quick answers</h2>
+          <div className="portfolio-faq-list">
+            {faq.map(({ question, answer }) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <footer className="site-footer">
-          <Link className="footer-mark" href="/" aria-label="Back to the mango tree">
+          <Link className="footer-mark" href="/" aria-label="Home">
             <span className="mark-leaf" /> RHR
           </Link>
           <p>{bangla ? "ঢাকা, বাংলাদেশে যত্ন নিয়ে তৈরি।" : "Made with care in Dhaka, Bangladesh."}</p>
           <Link href="/bn/" prefetch={false}>{bangla ? "বাংলা সাইট" : "বাংলা"}</Link>
-          <a href="#top">{bangla ? "গাছের ছায়ায় ফিরুন ↑" : "Back to the canopy ↑"}</a>
+          <a href="#top">{bangla ? "গাছের ছায়ায় ফিরুন ↑" : "Back to top ↑"}</a>
         </footer>
       </div>
     </section>

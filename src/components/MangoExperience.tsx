@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUp,
+  Download,
+  Search,
+  UserRound,
   BadgeCheck,
   BriefcaseBusiness,
   Camera,
@@ -35,6 +38,7 @@ import {
 } from "react";
 import ContactSoil from "@/components/ContactSoil";
 import HomeHero from "@/components/HomeHero";
+import OjogorDemo from "@/components/OjogorDemo";
 import { MomentsGallery, WritingShelf } from "@/components/HomeContent";
 import HomeJourney from "@/components/HomeJourney";
 import { FeaturedWork, SkillMarquee } from "@/components/HomeSections";
@@ -667,7 +671,7 @@ function BranchPanel({
       >
         <div className="branch-panel-head">
           <div className="panel-topline">
-            <span><i /> {filteredItems.length} {bangla ? "টি পাতা" : "growing things"}</span>
+            <span><i /> {filteredItems.length} {bangla ? "টি পাতা" : "items"}</span>
             <button className="icon-button panel-close" type="button" onClick={onClose} aria-label={bangla ? "শাখা বন্ধ করুন" : "Close branch panel"}>
               ×
             </button>
@@ -689,13 +693,15 @@ function BranchPanel({
             </label>
           )}
           <div className="gallery-filters" role="group" aria-label="Filter gallery items">
-            <label>
-              <span className="visually-hidden">Type</span>
-              <select value={kindFilter} onChange={(event) => setKindFilter(event.currentTarget.value)}>
-                <option value="all">All types</option>
-                {kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
-              </select>
-            </label>
+            {kinds.length > 1 && (
+              <label>
+                <span className="visually-hidden">Type</span>
+                <select value={kindFilter} onChange={(event) => setKindFilter(event.currentTarget.value)}>
+                  <option value="all">All types</option>
+                  {kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+                </select>
+              </label>
+            )}
             <label>
               <span className="visually-hidden">Year</span>
               <select value={yearFilter} onChange={(event) => setYearFilter(event.currentTarget.value)}>
@@ -899,6 +905,7 @@ export default function MangoExperience({
   const [showBackToTop, setShowBackToTop] = useState(false);
   const router = useRouter();
   const showHome = !initialBranch && !initialFocus;
+  const demoRef = useRef<HTMLDialogElement>(null);
   const treeStageRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -972,7 +979,6 @@ export default function MangoExperience({
     setSearchOpen(true);
   }, [stopTour]);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const currentYear = useMemo(() => new Date().getFullYear(), []);
   const allItems = useMemo(() => getTreeItems(writings), [writings]);
   const visibleItems = useMemo(
     () => allItems.filter((item) => activeYear === null || item.year === null || item.year <= activeYear),
@@ -1037,13 +1043,13 @@ export default function MangoExperience({
     )?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      previousFocus?.focus({ preventScroll: true });
     };
   }, [aboutOpen, mobileMenuOpen]);
 
   useEffect(() => {
     if (initialBranch === "contact") {
-      window.setTimeout(() => document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" }), 250);
+      window.setTimeout(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }), 250);
     }
   }, [initialBranch]);
 
@@ -1068,13 +1074,9 @@ export default function MangoExperience({
       const detail = document.querySelector<HTMLElement>("#item-detail");
       if (!detail) return;
       detail.focus({ preventScroll: true });
-      detail.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [initialFocus, prefersReducedMotion]);
+  }, [initialFocus]);
 
   useEffect(() => {
     if (tourIndex === null || !focusTourPauseOnStartRef.current) return;
@@ -1128,6 +1130,7 @@ export default function MangoExperience({
   }
 
   function goToTree() {
+    if (!showHome) router.push("/");
     stopTour();
     setMobileMenuOpen(false);
     setSelectedBranch(null);
@@ -1136,10 +1139,6 @@ export default function MangoExperience({
   }
 
   function goToSection(id: string) {
-    if (id === "roots" || id === "contact") {
-      goToContact();
-      return;
-    }
     stopTour();
     setMobileMenuOpen(false);
     setSelectedBranch(null);
@@ -1149,18 +1148,18 @@ export default function MangoExperience({
       return;
     }
     setActiveSection(id);
-    section.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
+    // Let the menu release its scroll lock before measuring the destination.
+    window.requestAnimationFrame(() => {
+      section.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
+    });
   }
 
   function goToContact() {
-    stopTour();
-    setMobileMenuOpen(false);
-    setSelectedBranch(null);
-    setActiveSection("contact");
-    document.getElementById("roots")?.scrollIntoView({
-      behavior: prefersReducedMotion ? "instant" : "smooth",
-      block: "start",
-    });
+    goToSection("contact");
+  }
+
+  function tryOjogor() {
+    demoRef.current?.showModal();
   }
 
   function openAbout() {
@@ -1182,6 +1181,7 @@ export default function MangoExperience({
 
   useEffect(() => {
     function handleKeydown(event: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         openSearch();
@@ -1221,6 +1221,7 @@ export default function MangoExperience({
     setMobileMenuOpen(false);
     setListModeOverride(false);
     saveListView(false);
+    setProjectFilter("");
     setSearchOpen(false);
     restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setFocusedSlug(null);
@@ -1309,7 +1310,7 @@ export default function MangoExperience({
       setFocusedSlug(null);
       setHoveredSlug(null);
       setSelectedBranch(null);
-      document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
     } else {
       setListModeOverride(false);
       saveListView(false);
@@ -1334,11 +1335,11 @@ export default function MangoExperience({
   const prefillContactFromWebMcp = useCallback(
     (values: { fullname: string; email: string; message: string }) => {
       stopTour();
-        setSearchOpen(false);
+      setSearchOpen(false);
       setFocusedSlug(null);
       setHoveredSlug(null);
       setSelectedBranch(null);
-      document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
       window.setTimeout(() => {
         const form = document.querySelector<HTMLFormElement>(".seed-form");
         if (!form) return;
@@ -1365,14 +1366,12 @@ export default function MangoExperience({
     [filterProjectsFromWebMcp, navigateFromWebMcp, prefillContactFromWebMcp],
   );
 
-  const headerLinks: { id: string; label: string; branch?: BranchId }[] = [
-    { id: "home", label: "Home" },
-    { id: "featured", label: "Work" },
-    { id: "journey", label: "Journey" },
-    { id: "writing", label: "Writing" },
-    { id: "education", label: "Education" },
-    { id: "awards", label: "Awards", branch: "awards" },
-    { id: "contact", label: "Contact" },
+  const headerLinks = [
+    { id: "home", label: "Home", action: goToTree },
+    { id: "featured", label: "Work", action: () => goToSection("featured") },
+    { id: "journey", label: "Journey", action: () => goToSection("journey") },
+    { id: "writing", label: "Writing", action: () => goToSection("writing") },
+    { id: "about", label: "About", action: openAbout },
   ];
 
   const branchButtons = branches.map((branch) => {
@@ -1412,63 +1411,66 @@ export default function MangoExperience({
       }}
     >
       <div className="scroll-progress" ref={scrollProgressRef} aria-hidden="true" />
-      <header className={`site-header${scrolled ? " header-condensed" : ""}`}>
-        <Link className="brand" href="/" onClick={goToTree} aria-label="Ratul Hasan Ruhan — home">
-          <span className="brand-avatar"><Image src={profile.portrait} alt="" width={40} height={40} priority /></span>
-          <span className="brand-copy"><strong>Ratul Hasan Ruhan</strong><small>{profile.title} · Dhaka</small></span>
+      <header className={`site-header${scrolled ? " header-condensed" : ""}${showHome ? " home-header" : ""}`}>
+        <Link className="signature" href="/" aria-label="Ratul Hasan Ruhan — home" onClick={showHome ? goToTree : undefined}>
+          <svg viewBox="0 0 112 50" fill="none" aria-hidden="true">
+            <g stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 19C12 9 41 2 39 13C38 21 17 26 13 26Q22 25 38 44M21 13Q14 29 11 40" />
+              <path d="M47 24C46 17 33 29 35 34C36 38 45 29 49 23C44 37 47 37 59 24M67 9C58 24 49 51 73 22C61 43 78 29 82 21C76 39 86 30 93 20C108 -3 94 0 88 24Q83 42 103 24M54 20L78 15" />
+            </g>
+            <circle cx="104" cy="31" r="3.2" fill="var(--accent)" />
+          </svg>
         </Link>
         <nav className="header-links" aria-label="Site navigation">
-          {headerLinks.map((link) => {
-            const active = link.branch ? selectedBranch === link.branch : !selectedBranch && activeSection === link.id;
+          {headerLinks.map(({ id, label, action }) => {
+            const active = aboutOpen ? id === "about" : showHome && !selectedBranch && activeSection === id;
             return (
               <button
-                key={link.id}
+                key={id}
                 className={active ? "nav-active" : ""}
                 aria-current={active ? "location" : undefined}
                 type="button"
-                onClick={() =>
-                  link.branch
-                    ? openBranch(link.branch)
-                    : link.id === "home"
-                      ? goToTree()
-                      : goToSection(link.id === "education" ? "journey" : link.id)
-                }
+                onClick={action}
               >
-                {link.label}
+                {label}
               </button>
             );
           })}
         </nav>
         <div className="header-actions">
-          <button
-            className="search-trigger"
-            type="button"
-            onClick={openSearch}
-            aria-label={bangla ? "পোর্টফোলিও খুঁজুন" : "Search portfolio"}
-          >
-            <span aria-hidden="true">⌕</span><span>{bangla ? "খুঁজুন" : "Search"}</span><kbd>⌘K</kbd>
+          <button className="header-icon" type="button" onClick={openSearch} aria-label={bangla ? "পোর্টফোলিও খুঁজুন" : "Search portfolio"}>
+            <Search size={21} aria-hidden="true" />
           </button>
-          <a className="header-resume" href={profile.resume} download>Résumé</a>
-          <Link className="header-language" href="/bn/" prefetch={false} aria-label="View Bangla portfolio">EN / বাং</Link>
-          <ThemeSwatches activeTheme={activeTheme} onSelect={changeTheme} className="header-theme-swatches" />
+          <a className="resume-link" href={profile.resume} download>Résumé <Download size={16} aria-hidden="true" /></a>
+          <button
+            className="header-icon"
+            ref={menuTriggerRef}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="menu-sheet"
+            aria-label="Open menu"
+            type="button"
+            onClick={openMenu}
+          >
+            <MenuIcon size={22} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
       <main>
+        {children}
         {showHome && (
           <>
             <HomeHero
               branchCounts={branchCounts}
-              yearsBuilding={currentYear - 2016}
-              night={night}
+              night={requestedTime === "night"}
               season={season}
               bangla={bangla}
               onSelectBranch={openBranch}
-              onToggleListView={toggleListView}
-              onAbout={openAbout}
               onJump={goToSection}
+              onTryOjogor={tryOjogor}
             />
-            <FeaturedWork />
+            <FeaturedWork onOpenAll={() => openBranch("projects")} onAwards={() => openBranch("awards")} onTryOjogor={tryOjogor} />
+            <OjogorDemo ref={demoRef} />
             <HomeJourney onContact={goToContact} />
             <WritingShelf writings={writings} onOpenAll={() => openBranch("writing")} />
             <MomentsGallery />
@@ -1664,15 +1666,13 @@ export default function MangoExperience({
           </>
         )}
 
-        {children}
-
         {listView ? (
           <PlainList writings={writings} onOpenBranch={openBranch} onReturnToTree={toggleListView} />
         ) : (
           !showHome && <FreshGarden writings={writings} repositories={repositories} />
         )}
 
-      <ContactSoil bangla={bangla} compact={showHome} />
+        <ContactSoil bangla={bangla} compact={showHome} />
       </main>
 
       {showBackToTop && (
@@ -1710,30 +1710,6 @@ export default function MangoExperience({
         bangla={bangla}
       />
 
-      <nav className="mobile-tabbar" aria-label="Primary navigation">
-        <button className={!selectedBranch && activeSection === "home" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "home" ? "page" : undefined} type="button" onClick={goToTree}>
-          <House size={19} aria-hidden="true" /><span>Home</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "featured" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "featured" ? "location" : undefined} type="button" onClick={() => goToSection("featured")}>
-          <FolderKanban size={19} aria-hidden="true" /><span>Work</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "journey" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "journey" ? "location" : undefined} type="button" onClick={() => goToSection("journey")}>
-          <Signpost size={19} aria-hidden="true" /><span>Journey</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "writing" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "writing" ? "location" : undefined} type="button" onClick={() => goToSection("writing")}>
-          <PenLine size={19} aria-hidden="true" /><span>Writing</span>
-        </button>
-        <button
-          ref={menuTriggerRef}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="menu-sheet"
-          type="button"
-          onClick={openMenu}
-        >
-          <MenuIcon size={19} aria-hidden="true" /><span>Menu</span>
-        </button>
-      </nav>
-
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -1759,15 +1735,15 @@ export default function MangoExperience({
             >
               <div className="menu-sheet-top">
                 <div>
-                  <span className="eyebrow-kicker">The orchard</span>
                   <h2 id="menu-sheet-title">Explore Ratul&apos;s work</h2>
                 </div>
                 <button className="icon-button" type="button" onClick={closeMenu} aria-label="Close menu">×</button>
               </div>
               <nav className="menu-sheet-links" aria-label="Portfolio sections">
+                <button type="button" onClick={openAbout}><UserRound size={16} aria-hidden="true" />About me <span>{profile.name}</span></button>
                 <button type="button" onClick={goToTree}><House size={16} aria-hidden="true" />Home <span>Start here</span></button>
                 <button type="button" onClick={() => goToSection("journey")}><Signpost size={16} aria-hidden="true" />Journey <span>2016 → today</span></button>
-                <button type="button" onClick={() => goToSection("featured")}><BriefcaseBusiness size={16} aria-hidden="true" />Best work <span>Highlights</span></button>
+                <button type="button" onClick={() => goToSection("featured")}><BriefcaseBusiness size={16} aria-hidden="true" />Selected work <span>Highlights</span></button>
                 <button type="button" onClick={toggleListView}><FolderKanban size={16} aria-hidden="true" />{listView ? "Tree view" : "List view"} <span>Browse everything</span></button>
                 <button type="button" onClick={() => goToSection("writing")}><PenLine size={16} aria-hidden="true" />Writing <span>Articles & notes</span></button>
                 <button type="button" onClick={() => goToSection("journey")}><GraduationCap size={16} aria-hidden="true" />Education <span>In the journey</span></button>
@@ -1840,15 +1816,6 @@ export default function MangoExperience({
       </AnimatePresence>
 
       {toast && <motion.div className="toast-message" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{toast}</motion.div>}
-
-      <button
-        className="floating-search"
-        type="button"
-        onClick={openSearch}
-        aria-label={bangla ? "গাছ খুঁজুন" : "Search portfolio"}
-      >
-        <span aria-hidden="true">⌕</span><span>{bangla ? "গাছ খুঁজুন" : "Search the tree"}</span>
-      </button>
 
     </div>
     </MotionConfig>

@@ -30,8 +30,8 @@ function Reveal({
     <motion.div
       className={className}
       role={role}
-      initial={reduce ? false : { opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduce ? false : { y: 12 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
       transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
     >
@@ -51,9 +51,8 @@ export function WritingShelf({ writings, onOpenAll }: { writings: Writing[]; onO
   return (
     <section id="writing" className="home-section writing-shelf" aria-labelledby="writing-title">
       <Reveal className="home-section-heading">
-        <p className="section-eyebrow">Writing · {sorted.length} articles</p>
         <h2 id="writing-title">
-          Notes from the <em>workbench.</em>
+          Recent writing
         </h2>
       </Reveal>
 
@@ -237,9 +236,8 @@ export function MomentsGallery() {
   return (
     <section id="moments" className="home-section moments" aria-labelledby="moments-title">
       <Reveal className="home-section-heading">
-        <p className="section-eyebrow">Moments · from LinkedIn</p>
         <h2 id="moments-title">
-          On stage, <em>together.</em>
+          Moments
         </h2>
       </Reveal>
 
@@ -270,8 +268,8 @@ export function MomentsGallery() {
               triggerRef.current = event.currentTarget;
               setOpenIndex(index);
             }}
-            initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            initial={reduce ? false : { y: 12, scale: 0.98 }}
+            whileInView={{ y: 0, scale: 1 }}
             viewport={{ once: true, margin: "0px 0px -8% 0px" }}
             transition={{ duration: 0.55, delay: (index % 4) * 0.05 }}
             aria-label={`Open photo: ${photo.post.title}`}

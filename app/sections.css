@@ -5,10 +5,9 @@
 .journey {
   position: relative;
   overflow: hidden;
-  padding: clamp(72px, 10vw, 128px) 0;
+  padding: var(--section-space) 0;
   background: var(--night);
   color: var(--paper-light);
-  scroll-margin-top: 70px;
 }
 
 .journey-sky,
@@ -68,7 +67,7 @@
 .journey-heading {
   position: relative;
   display: grid;
-  width: min(calc(100% - 40px), 1180px);
+  width: var(--content-width);
   margin: 0 auto;
   gap: 10px;
   text-align: left;
@@ -83,12 +82,13 @@
   text-transform: uppercase;
 }
 
-.journey-heading h2 {
+.journey-heading h2,
+.home-section-heading h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(40px, 5.2vw, 72px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-size: var(--heading-size);
+  font-weight: 720;
+  letter-spacing: -0.055em;
   line-height: 1.02;
 }
 
@@ -174,7 +174,7 @@
   --road-x: 50%;
   --amp: 64px;
   position: relative;
-  width: min(calc(100% - 40px), 1180px);
+  width: var(--content-width);
   margin: 44px auto 0;
 }
 
@@ -199,7 +199,7 @@
 }
 
 .road-asphalt {
-  stroke: #E7DFFF;
+  stroke: #d4e8fc;
   stroke-width: 46;
 }
 
@@ -660,10 +660,9 @@
 /* Shared light sections */
 
 .home-section {
-  width: min(calc(100% - 40px), 1180px);
+  width: var(--content-width);
   margin: 0 auto;
-  padding: clamp(72px, 10vw, 128px) 0 0;
-  scroll-margin-top: 70px;
+  padding: var(--section-space) 0 0;
 }
 
 .home-section-heading {
@@ -671,15 +670,6 @@
   max-width: 1180px;
   margin-bottom: 32px;
   gap: 10px;
-}
-
-.home-section-heading h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(40px, 5.2vw, 72px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
 }
 
 .home-section-heading h2 em {
@@ -1357,14 +1347,6 @@
 /* Mobile */
 
 @media (max-width: 760px) {
-  .journey {
-    padding-top: 72px;
-  }
-
-  .journey-heading h2 {
-    font-size: clamp(44px, 13vw, 60px);
-  }
-
   .journey-heading > p:last-child {
     font-size: 15.5px;
   }
@@ -1519,11 +1501,6 @@
     align-items: flex-start;
     margin-top: 34px;
     text-align: left;
-  }
-
-  .home-section {
-    width: calc(100% - 28px);
-    padding-top: 72px;
   }
 
   .home-section-heading {

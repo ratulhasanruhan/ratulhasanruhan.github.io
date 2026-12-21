@@ -173,9 +173,9 @@ function buildStops(): Stop[] {
 
 const allStops = buildStops();
 const highlightStops = [
-  ...allStops.filter((stop) => stop.kind === "education").slice(0, 4),
-  ...allStops.filter((stop) => stop.kind === "work").slice(-3),
-  ...allStops.filter((stop) => stop.kind === "award").slice(-4),
+  ...allStops.filter((stop) => stop.kind === "education").slice(0, 2),
+  ...allStops.filter((stop) => stop.kind === "work").slice(-2),
+  ...allStops.filter((stop) => stop.kind === "award").slice(-2),
 ].sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
 
 function smoothPath(points: { x: number; y: number }[]) {
@@ -295,9 +295,9 @@ export default function HomeJourney({ onContact }: { onContact: () => void }) {
       </div>
 
       <div className="journey-heading">
-        <p className="journey-eyebrow">My journey · 2016 → today</p>
+        <p className="journey-eyebrow">2016 to today</p>
         <h2 id="journey-title">
-          A road still <em>unfolding.</em>
+          My journey
         </h2>
       </div>
 
@@ -377,8 +377,8 @@ export default function HomeJourney({ onContact }: { onContact: () => void }) {
                 </span>
                 <motion.div
                   className="road-card-wrap"
-                  initial={reduce ? false : { opacity: 0, x: side === "left" ? -36 : 36, y: 12 }}
-                  whileInView={{ opacity: 1, x: 0, y: 0 }}
+                  initial={reduce ? false : { y: 12 }}
+                  whileInView={{ y: 0 }}
                   viewport={{ once: true, margin: "0px 0px -12% 0px" }}
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 >
