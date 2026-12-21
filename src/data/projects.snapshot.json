@@ -1,7 +1,7 @@
 [
 	{
 	  "title": "Ojogor (অজগর)",
-	  "subtitle": "A bengali programming language",
+	  "subtitle": "A Bengali programming language",
 	  "category": "Compiler",
 	  "image": "ojogor.webp",
 	  "url": "https://ratulhasan.gitbook.io/ojogor"
@@ -20,10 +20,11 @@
 	},
 	{
 	  "title": "Emerge AI",
-	  "subtitle": "An AI based mental health and fitness app",
+	  "subtitle": "An AI-powered mental health and fitness app",
 	  "category": "Mobile Apps",
 	  "image": "emerge.webp",
-	  "url": "https://play.google.com/store/apps/details?id=app.goemergeai.emergeai"
+	  "url": "https://ratulx.tech/projects/emerge-ai/",
+	  "relatedSlugs": ["emerge-ai-mobile-application-developer"]
 	},
 	{
 	  "title": "Junior Cambrian",

@@ -1,368 +1,249 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
-import {
-  ArrowRight,
-  Award,
-  Camera,
-  CodeXml,
-  FolderKanban,
-  Globe2,
-  PenLine,
-  Sparkles,
-  Trophy,
-  UsersRound,
-  CalendarRange,
-} from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { branches, linkedinPosts, profile } from "@/data/catalog";
+import { ArrowDown, ArrowUpRight, CirclePlay, Github, Linkedin, Mail, MapPin, Moon, Sun, TreeDeciduous, X } from "lucide-react";
+import { motion, useReducedMotion, useSpring } from "motion/react";
+import { useRef, useState } from "react";
+import { branches, profile } from "@/data/catalog";
 import type { BranchId } from "@/data/types";
 
-const MangoTree3D = dynamic(() => import("@/components/MangoTree3D"), {
-  ssr: false,
-  loading: () => (
-    <div className="mango3d-poster" aria-hidden="true">
-      <span className="mango3d-poster-glow" />
-      <span className="mango3d-poster-copy">Growing the tree…</span>
-    </div>
-  ),
-});
+const MangoTree3D = dynamic(() => import("@/components/MangoTree3D"), { ssr: false });
 
-const credentials: { label: string; detail: string; href: string; Icon: typeof Trophy }[] = [
-  {
-    label: "Bangladesh ICT & Innovation Award",
-    detail: "Winner · 2025",
-    href: "/awards/bangladesh-ict-innovation-award-2025/",
-    Icon: Trophy,
-  },
-  {
-    label: "Startup World Cup",
-    detail: "Regional finalist · 2025",
-    href: "/awards/startup-world-cup-2025-regional-finalist/",
-    Icon: Globe2,
-  },
-  {
-    label: "National AI Build-a-thon",
-    detail: "Trailblazer",
-    href: "/awards/national-ai-build-a-thon-trailblazer/",
-    Icon: Sparkles,
-  },
-  {
-    label: "Creator of Ojogor",
-    detail: "First Bengali programming language",
-    href: "/projects/ojogor/",
-    Icon: CodeXml,
-  },
-];
-
-type StatTarget = { branch: BranchId } | { section: string };
-
-type Stat = {
-  id: string;
-  value: number;
-  suffix: string;
-  label: string;
-  hint: string;
-  Icon: typeof Trophy;
-  accent: string;
-  target: StatTarget;
-};
-
-type HomeHeroProps = {
+type TreeProps = {
   branchCounts: Record<BranchId, number>;
-  yearsBuilding: number;
   night: boolean;
   season: string;
   bangla: boolean;
   onSelectBranch: (branch: BranchId) => void;
-  onAbout: () => void;
-  onJump: (sectionId: string) => void;
 };
 
-function CountUp({ value, run }: { value: number; run: boolean }) {
-  const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    if (!run) return;
-    if (reduce) {
-      const frame = window.requestAnimationFrame(() => setDisplay(value));
-      return () => window.cancelAnimationFrame(frame);
-    }
-    let frame = 0;
-    const start = performance.now();
-    const duration = 1600;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      setDisplay(Math.round(value * (1 - Math.pow(1 - progress, 4))));
-      if (progress < 1) frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [reduce, run, value]);
-  return <>{display}</>;
-}
-
-const headlineWords = ["I", "build", "software", "that"];
-
-export default function HomeHero({
-  branchCounts,
-  yearsBuilding,
-  night,
-  season,
-  bangla,
-  onSelectBranch,
-  onAbout,
-  onJump,
-}: HomeHeroProps) {
-  const reduce = useReducedMotion() ?? false;
-  const heroRef = useRef<HTMLElement>(null);
+function PortfolioTree({ branchCounts, night, season, bangla, onSelectBranch }: TreeProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<"closed" | "poster" | "interactive">("closed");
   const [hoveredBranch, setHoveredBranch] = useState<BranchId | null>(null);
-  const [statsVisible, setStatsVisible] = useState(false);
-  const statsRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const sceneY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 120]);
-  const sceneOpacity = useTransform(scrollYProgress, [0, 0.8], [1, reduce ? 1 : 0.2]);
-
-  useEffect(() => {
-    const element = statsRef.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setStatsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
+  const [treeReady, setTreeReady] = useState(false);
+  const reduce = useReducedMotion() ?? false;
   const treeBranches = branches.map((branch) => ({
     id: branch.id,
     label: bangla ? branch.bangla : branch.label,
-    count: branchCounts[branch.id] ?? 0,
+    count: branchCounts[branch.id],
   }));
 
-  const stats: Stat[] = [
-    {
-      id: "projects",
-      value: branchCounts.projects,
-      suffix: "+",
-      label: "Projects shipped",
-      hint: "Open the projects",
-      Icon: FolderKanban,
-      accent: "var(--green-bright)",
-      target: { branch: "projects" },
-    },
-    {
-      id: "awards",
-      value: branchCounts.awards,
-      suffix: "",
-      label: "Awards & honours",
-      hint: "See the awards",
-      Icon: Award,
-      accent: "var(--mango)",
-      target: { branch: "awards" },
-    },
-    {
-      id: "writing",
-      value: branchCounts.writing,
-      suffix: "",
-      label: "Articles written",
-      hint: "Read the notes",
-      Icon: PenLine,
-      accent: "var(--coral)",
-      target: { section: "writing" },
-    },
-    {
-      id: "communities",
-      value: branchCounts.communities,
-      suffix: "",
-      label: "Communities",
-      hint: "Meet the people",
-      Icon: UsersRound,
-      accent: "var(--sky)",
-      target: { branch: "communities" },
-    },
-    {
-      id: "moments",
-      value: linkedinPosts.length,
-      suffix: "+",
-      label: "Stages & events",
-      hint: "View the moments",
-      Icon: Camera,
-      accent: "var(--rose)",
-      target: { section: "moments" },
-    },
-    {
-      id: "years",
-      value: yearsBuilding,
-      suffix: "",
-      label: "Years building",
-      hint: "Walk the journey",
-      Icon: CalendarRange,
-      accent: "var(--mango-light)",
-      target: { section: "journey" },
-    },
-  ];
-
-  function openStat(target: StatTarget) {
-    if ("branch" in target) onSelectBranch(target.branch);
-    else onJump(target.section);
+  function selectBranch(branch: BranchId) {
+    dialog.current?.close();
+    onSelectBranch(branch);
   }
 
-  const reveal = (delay: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 16 },
-          animate: { opacity: 1, y: 0 },
-          transition: { delay, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  function openTree() {
+    const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    const preferPoster = reduce || device.connection?.saveData || (device.deviceMemory ?? 4) < 4;
+    const webgl = preferPoster ? null : document.createElement("canvas").getContext("webgl2");
+    setMode(webgl ? "interactive" : "poster");
+    webgl?.getExtension("WEBGL_lose_context")?.loseContext();
+    dialog.current?.showModal();
+  }
+
+  const canAnimate = mode === "interactive" && !reduce;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="explore-tree"
+        aria-haspopup="dialog"
+        onClick={openTree}
+      >
+        <TreeDeciduous size={18} aria-hidden="true" /> Explore tree
+      </button>
+      <dialog
+        ref={dialog}
+        className="tree-dialog"
+        aria-labelledby="tree-dialog-title"
+        onClose={() => {
+          setMode("closed");
+          setTreeReady(false);
+          setHoveredBranch(null);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div className="tree-dialog-heading">
+          <h2 id="tree-dialog-title">Explore my work</h2>
+          <button type="button" className="icon-button" aria-label="Close tree" onClick={() => dialog.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        {mode !== "closed" && (
+          <div className={`home-tree-stage${treeReady && canAnimate ? " home-tree-stage-ready" : ""}`}>
+            <picture className="home-tree-poster">
+              <source
+                media="(max-width: 760px)"
+                srcSet="/assets/images/mango-tree-poster-mobile.webp 380w"
+                sizes="calc(100vw - 28px)"
+                type="image/webp"
+              />
+              <Image
+                src="/assets/images/mango-tree-poster-desktop.webp"
+                alt="A mango tree with a leafy canopy and ripe fruit."
+                fill
+                loading="eager"
+                sizes="(max-width: 760px) calc(100vw - 28px), (max-width: 900px) calc(100vw - 40px), 50vw"
+              />
+            </picture>
+            {canAnimate && (
+              <div className="home-tree-canvas">
+                <MangoTree3D
+                  branches={treeBranches}
+                  hoveredBranch={hoveredBranch}
+                  onHoverBranch={setHoveredBranch}
+                  onSelectBranch={selectBranch}
+                  onFirstFrame={() => setTreeReady(true)}
+                  night={night}
+                  season={season}
+                  reducedMotion={reduce}
+                />
+              </div>
+            )}
+            <nav className="poster-branch-links" aria-label="Open a portfolio branch">
+              {treeBranches.map((branch) => (
+                <button
+                  key={branch.id}
+                  type="button"
+                  className={`poster-branch-link poster-branch-${branch.id}${hoveredBranch === branch.id ? " is-active" : ""}`}
+                  onPointerEnter={() => setHoveredBranch(branch.id)}
+                  onPointerLeave={() => setHoveredBranch(null)}
+                  onClick={() => selectBranch(branch.id)}
+                  aria-label={`${branch.label}, ${branch.count} items`}
+                >
+                  <span>{branch.label}</span><small>{branch.count}</small>
+                </button>
+              ))}
+            </nav>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}
+
+export default function HomeHero({
+  onJump,
+  onTryOjogor,
+  night: defaultNight,
+  ...treeProps
+}: TreeProps & { onJump: (sectionId: string) => void; onTryOjogor: () => void }) {
+  const [nightOverride, setNightOverride] = useState<boolean | null>(null);
+  const [nightImage, setNightImage] = useState<"idle" | "ready" | "failed">("idle");
+  const wantsNight = nightOverride ?? defaultNight;
+  const night = wantsNight && nightImage === "ready";
+  const loading = wantsNight && nightImage === "idle";
+  const reduce = useReducedMotion();
+  const x = useSpring(0, { stiffness: 65, damping: 18 });
+  const y = useSpring(0, { stiffness: 65, damping: 18 });
 
   return (
     <section
-      ref={heroRef}
-      className={`home-hero${night ? " home-hero-night" : ""}`}
+      className="home-hero"
+      data-scene={night ? "night" : "day"}
       aria-labelledby="hero-title"
+      onPointerMove={(event) => {
+        if (reduce || event.pointerType !== "mouse") return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        x.set(14 * (0.5 - (event.clientX - rect.left) / rect.width));
+        y.set(10 * (0.5 - (event.clientY - rect.top) / rect.height));
+      }}
+      onPointerLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
     >
-      <div className="home-hero-backdrop" aria-hidden="true">
-        <span className="home-hero-orb home-hero-orb-a" />
-        <span className="home-hero-orb home-hero-orb-b" />
-        <span className="home-hero-orb home-hero-orb-c" />
-        <span className="home-hero-grain" />
-      </div>
-
-      <div className="home-hero-copy">
-        <motion.a className="home-hero-status" href={profile.booking} target="_blank" rel="noreferrer" {...reveal(0)}>
-          <span className="home-hero-status-dot" aria-hidden="true" />
-          <span>
-            <strong>Open to new work</strong>
-            <span className="home-hero-status-sep" aria-hidden="true">·</span>
-            Dhaka, Bangladesh
-          </span>
-        </motion.a>
-
-        <h1 id="hero-title" className="home-hero-title">
-          {headlineWords.map((word, index) => (
-            <motion.span
-              key={word}
-              className="home-hero-word"
-              initial={reduce ? false : { opacity: 0, y: "0.6em", filter: "blur(8px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ delay: 0.08 + index * 0.07, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {word}
-            </motion.span>
-          ))}
-          <motion.em
-            className="home-hero-word home-hero-accent"
-            initial={reduce ? false : { opacity: 0, y: "0.6em", filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ delay: 0.42, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          >
-            grows.
-          </motion.em>
-        </h1>
-
-        <motion.p className="home-hero-deck" {...reveal(0.5)}>
-          I&apos;m <button type="button" className="home-hero-name" onClick={onAbout}>Ratul Hasan Ruhan</button>, a
-          software engineer and systems researcher building programming languages, accessibility tools and
-          offline-first systems for Bangladesh.
-        </motion.p>
-
-        <motion.div className="home-hero-actions" {...reveal(0.62)}>
-          <button type="button" className="home-cta home-cta-primary" onClick={() => onJump("featured")}>
-            See my best work <ArrowRight size={17} strokeWidth={2.4} aria-hidden="true" />
-          </button>
-          <a className="home-cta home-cta-secondary" href={profile.booking} target="_blank" rel="noreferrer">
-            Book a call <span aria-hidden="true">↗</span>
-          </a>
-          <a className="home-cta-link" href={profile.resume} download>
-            Résumé (PDF)
-          </a>
+      <div className="hero-landscape">
+        <motion.div className="scene-art" style={{ x, y }}>
+          <picture>
+            <source media="(max-width: 760px)" srcSet="/assets/images/portfolio/dhaka-mobile.webp" />
+            <Image
+              src="/assets/images/portfolio/dhaka.webp"
+              alt="Illustration of Ratul Hasan Ruhan coding under a mango tree overlooking Dhaka"
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="100vw"
+            />
+          </picture>
+          {(wantsNight || nightImage === "ready") && (
+            <picture className="night-art">
+              <source media="(max-width: 760px)" srcSet="/assets/images/portfolio/dhaka-night-mobile.webp" />
+              <Image
+                src="/assets/images/portfolio/dhaka-night.webp"
+                alt=""
+                fill
+                loading="eager"
+                sizes="100vw"
+                onLoad={() => setNightImage("ready")}
+                onError={() => {
+                  setNightImage("failed");
+                  setNightOverride(false);
+                }}
+              />
+            </picture>
+          )}
         </motion.div>
-
-        <motion.ul className="home-hero-creds" aria-label="Highlights" {...reveal(0.74)}>
-          {credentials.map(({ label, detail, href, Icon }) => (
-            <li key={href}>
-              <Link href={href} className="home-hero-cred">
-                <span className="home-hero-cred-icon" aria-hidden="true">
-                  <Icon size={16} strokeWidth={2.2} />
-                </span>
-                <span className="home-hero-cred-copy">
-                  <strong>{label}</strong>
-                  <small>{detail}</small>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </motion.ul>
       </div>
-
-      <motion.div
-        className="home-hero-scene"
-        style={{ y: sceneY, opacity: sceneOpacity }}
-        initial={reduce ? false : { opacity: 0, scale: 0.94 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <span className="home-hero-halo" aria-hidden="true" />
-        <MangoTree3D
-          branches={treeBranches}
-          hoveredBranch={hoveredBranch}
-          onHoverBranch={setHoveredBranch}
-          onSelectBranch={onSelectBranch}
-          night={night}
-          season={season}
-          reducedMotion={reduce}
-        />
-        <p className="home-hero-hint" aria-hidden="true">
-          <span className="home-hero-hint-dot" /> Tap a mango to open a branch
-          <span className="home-hero-hint-desktop"> · drag to turn the tree</span>
-        </p>
-      </motion.div>
-
-      <nav ref={statsRef} className="home-stats" aria-label="Portfolio at a glance">
-        {stats.map(({ id, value, suffix, label, hint, Icon, accent, target }, index) => {
-          const branch = "branch" in target ? target.branch : null;
-          return (
-            <motion.button
-              key={id}
-              type="button"
-              className={`home-stat${branch && hoveredBranch === branch ? " is-active" : ""}`}
-              style={{ "--stat-accent": accent } as CSSProperties}
-              onPointerEnter={() => branch && setHoveredBranch(branch)}
-              onPointerLeave={() => setHoveredBranch(null)}
-              onFocus={() => branch && setHoveredBranch(branch)}
-              onBlur={() => setHoveredBranch(null)}
-              onClick={() => openStat(target)}
-              aria-label={`${value}${suffix} ${label}. ${hint}`}
-              initial={reduce ? false : { opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.15 + index * 0.07, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <span className="home-stat-top" aria-hidden="true">
-                <span className="home-stat-icon">
-                  <Icon size={18} strokeWidth={2.2} />
-                </span>
-                <ArrowRight className="home-stat-arrow" size={16} strokeWidth={2.4} />
-              </span>
-              <span className="home-stat-value" aria-hidden="true">
-                <CountUp value={value} run={statsVisible} />
-                {suffix && <span className="home-stat-suffix">{suffix}</span>}
-              </span>
-              <span className="home-stat-label" aria-hidden="true">{label}</span>
-              <span className="home-stat-hint" aria-hidden="true">{hint}</span>
-            </motion.button>
-          );
-        })}
-      </nav>
+      {night && (
+        <div className="fireflies" aria-hidden="true">
+          <i /><i /><i /><i /><i /><i />
+        </div>
+      )}
+      <div className="hero-inner">
+        <div className="hero-intro">
+          <a className="hero-availability" href={profile.booking} target="_blank" rel="noreferrer">
+            <span aria-hidden="true" /> Book a call
+          </a>
+          <h1 id="hero-title">
+            Hi, I’m <span>Ratul<svg aria-hidden="true" viewBox="0 0 240 23" preserveAspectRatio="none">
+              <path fill="currentColor" d="M2 16Q94 -4 202 5Q232 7 238 14Q211 11 197 13Q99 9 28 21L34 18L4 22Z" />
+            </svg></span><span className="visually-hidden"> Hasan Ruhan</span>.
+          </h1>
+          <p>
+            Software engineer and founder of <a href={profile.appibrium} target="_blank" rel="noreferrer">Appibrium</a>.<br />
+            I built <button type="button" className="ojogor-link" aria-haspopup="dialog" aria-label="Try Ojogor" onClick={onTryOjogor}>
+              Ojogor <CirclePlay aria-hidden="true" />
+            </button> so you can code in Bangla.
+          </p>
+          <div className="hero-actions">
+            <button type="button" className="hero-work" onClick={() => onJump("featured")}>
+              View my work <ArrowDown size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="hero-contact" onClick={() => onJump("contact")}>
+              Let’s talk <ArrowUpRight size={19} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="hero-profiles">
+            <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github /></a>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin /></a>
+            <a href={`mailto:${profile.email}`} aria-label="Email Ratul"><Mail /></a>
+            <span><MapPin size={16} aria-hidden="true" /> {profile.location}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="scene-toggle"
+          aria-busy={loading}
+          onClick={() => {
+            if (nightImage === "failed") setNightImage("idle");
+            setNightOverride(!wantsNight);
+          }}
+        >
+          {night ? <Sun size={18} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          {loading ? "Loading…" : night ? "Day view" : "Night view"}
+        </button>
+        {nightImage === "failed" && (
+          <span className="scene-error" role="status">Couldn’t load night view. Try again.</span>
+        )}
+        <PortfolioTree {...treeProps} night={night} />
+      </div>
     </section>
   );
 }

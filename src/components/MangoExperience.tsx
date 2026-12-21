@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
+  ArrowUp,
+  Download,
+  Search,
+  UserRound,
   BadgeCheck,
   BriefcaseBusiness,
   Camera,
@@ -34,7 +38,8 @@ import {
 } from "react";
 import ContactSoil from "@/components/ContactSoil";
 import HomeHero from "@/components/HomeHero";
-import { EducationSection, MomentsGallery, WritingShelf } from "@/components/HomeContent";
+import OjogorDemo from "@/components/OjogorDemo";
+import { MomentsGallery, WritingShelf } from "@/components/HomeContent";
 import HomeJourney from "@/components/HomeJourney";
 import { FeaturedWork, SkillMarquee } from "@/components/HomeSections";
 import TreeScene, { crownLayout, DESKTOP_TREE_OFFSET_X, DESKTOP_TREE_SCALE_X } from "@/components/TreeScene";
@@ -65,6 +70,73 @@ const seasons = [
   { name: "Sheet", bengali: "শীত", note: "soft winter fog", noteBn: "শীতের কুয়াশা" },
   { name: "Basanta", bengali: "বসন্ত", note: "mango blossoms", noteBn: "আমের মুকুল" },
 ];
+
+type ColorTheme = "bloom" | "lagoon" | "sunset";
+
+function getThemeSnapshot(): ColorTheme {
+  const theme = document.documentElement.dataset.theme;
+  return theme === "lagoon" || theme === "sunset" ? theme : "bloom";
+}
+
+function getServerThemeSnapshot(): ColorTheme {
+  return "bloom";
+}
+
+function getStoredTheme(): ColorTheme {
+  try {
+    const theme = window.localStorage.getItem("rhr-color-theme");
+    return theme === "lagoon" || theme === "sunset" ? theme : "bloom";
+  } catch {
+    return "bloom";
+  }
+}
+
+function subscribeTheme(callback: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== "rhr-color-theme") return;
+    document.documentElement.dataset.theme = getStoredTheme();
+    callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("rhr-color-theme", callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("rhr-color-theme", callback);
+  };
+}
+
+const colorThemes: { id: ColorTheme; label: string }[] = [
+  { id: "bloom", label: "Bloom" },
+  { id: "lagoon", label: "Lagoon" },
+  { id: "sunset", label: "Sunset" },
+];
+
+function ThemeSwatches({
+  activeTheme,
+  onSelect,
+  className = "",
+}: {
+  activeTheme: ColorTheme;
+  onSelect: (theme: ColorTheme) => void;
+  className?: string;
+}) {
+  return (
+    <div className={`theme-swatches ${className}`.trim()} role="group" aria-label="Color theme">
+      {colorThemes.map(({ id, label }) => (
+        <button
+          key={id}
+          className={`theme-swatch theme-swatch-${id}`}
+          type="button"
+          aria-label={`Use ${label} color theme`}
+          aria-pressed={activeTheme === id}
+          onClick={() => onSelect(id)}
+        >
+          <span aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const tourStops: { branch: BranchId; caption: string; subcaption: string }[] = [
   {
@@ -268,7 +340,7 @@ function profileLinkLabel(url: string) {
   const labels: Record<string, string> = {
     "https://www.linkedin.com/in/ratul-hasan-ruhan/": "LinkedIn",
     "https://github.com/ratulhasanruhan": "GitHub",
-    "https://ratulhasan.link": "Website",
+    "https://ratulhasan.link": "ratulhasan.link",
     "https://peerlist.io/ratulhasan": "Peerlist",
     "https://ratulhasan.hashnode.dev": "Hashnode",
     "https://ratulhasanruhan.medium.com": "Medium",
@@ -307,6 +379,7 @@ function ItemCard({
   const relatedEvents = getEventsForItem(item).flatMap((event) =>
     event.photos.slice(0, 3).map((photo) => ({ event, photo })),
   );
+  const organization = itemOrganization(item);
 
   return (
     <Link
@@ -338,7 +411,9 @@ function ItemCard({
           {itemDate(item)}
         </span>
         <strong>{item.title}</strong>
-        {itemOrganization(item) && <span className="item-card-organization">{itemOrganization(item)}</span>}
+        {organization && organization.trim().toLocaleLowerCase() !== item.title.trim().toLocaleLowerCase() && (
+          <span className="item-card-organization">{organization}</span>
+        )}
         <span className="item-card-summary">{item.summary}</span>
         {relatedEvents.length > 0 && (
           <span className="item-event-photos" aria-label={`${relatedEvents.length} related event photos`}>
@@ -547,10 +622,14 @@ function BranchPanel({
 
   function trapFocus(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== "Tab") return;
-    const controls = panelRef.current?.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]',
-    );
-    if (!controls?.length) return;
+    const controls = [...(panelRef.current?.querySelectorAll<HTMLElement>(
+      'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ) ?? [])].filter((element) => {
+      const style = window.getComputedStyle(element);
+      return !element.matches(":disabled") && element.getClientRects().length > 0 &&
+        style.visibility !== "hidden" && style.display !== "none";
+    });
+    if (!controls.length) return;
     const first = controls[0];
     const last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -592,7 +671,7 @@ function BranchPanel({
       >
         <div className="branch-panel-head">
           <div className="panel-topline">
-            <span><i /> {filteredItems.length} {bangla ? "টি পাতা" : "growing things"}</span>
+            <span><i /> {filteredItems.length} {bangla ? "টি পাতা" : "items"}</span>
             <button className="icon-button panel-close" type="button" onClick={onClose} aria-label={bangla ? "শাখা বন্ধ করুন" : "Close branch panel"}>
               ×
             </button>
@@ -614,13 +693,15 @@ function BranchPanel({
             </label>
           )}
           <div className="gallery-filters" role="group" aria-label="Filter gallery items">
-            <label>
-              <span className="visually-hidden">Type</span>
-              <select value={kindFilter} onChange={(event) => setKindFilter(event.currentTarget.value)}>
-                <option value="all">All types</option>
-                {kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
-              </select>
-            </label>
+            {kinds.length > 1 && (
+              <label>
+                <span className="visually-hidden">Type</span>
+                <select value={kindFilter} onChange={(event) => setKindFilter(event.currentTarget.value)}>
+                  <option value="all">All types</option>
+                  {kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+                </select>
+              </label>
+            )}
             <label>
               <span className="visually-hidden">Year</span>
               <select value={yearFilter} onChange={(event) => setYearFilter(event.currentTarget.value)}>
@@ -670,7 +751,7 @@ function PlainList({
   onReturnToTree: () => void;
 }) {
   return (
-    <section className="plain-list" aria-label="Portfolio list view">
+    <section id="plain-list" className="plain-list" tabIndex={-1} aria-label="Portfolio list view">
       <div className="list-view-intro">
         <span className="eyebrow-kicker">A quiet walk through the orchard</span>
         <h2>The whole tree, <em>in plain words.</em></h2>
@@ -820,15 +901,67 @@ export default function MangoExperience({
   const [projectFilter, setProjectFilter] = useState("");
   const [activeSection, setActiveSection] = useState<string>("home");
   const [scrolled, setScrolled] = useState(false);
+  const activeTheme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const router = useRouter();
   const showHome = !initialBranch && !initialFocus;
+  const demoRef = useRef<HTMLDialogElement>(null);
   const treeStageRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const focusListOnOpenRef = useRef(false);
   const aboutDialogRef = useRef<HTMLElement>(null);
   const tourPauseButtonRef = useRef<HTMLButtonElement>(null);
   const tourStartTimeoutRef = useRef<number | null>(null);
   const focusTourPauseOnStartRef = useRef(false);
+  const scrollProgressRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    let visible = false;
+    const updateScroll = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = maxScroll > 0 ? Math.min(1, window.scrollY / maxScroll) : 0;
+        scrollProgressRef.current?.style.setProperty("transform", `scaleX(${progress})`);
+        const nextVisible = window.scrollY >= window.innerHeight;
+        if (nextVisible !== visible) {
+          visible = nextVisible;
+          setShowBackToTop(nextVisible);
+        }
+      });
+    };
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", updateScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", updateScroll);
+    };
+  }, []);
+
+  function changeTheme(theme: ColorTheme) {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("rhr-color-theme", theme);
+    } catch {
+      document.documentElement.dataset.theme = theme;
+    }
+    window.dispatchEvent(new Event("rhr-color-theme"));
+  }
+  useEffect(() => {
+    if (!listView || !focusListOnOpenRef.current) return;
+    focusListOnOpenRef.current = false;
+    const plainList = document.getElementById("plain-list");
+    if (!plainList) return;
+    plainList.scrollIntoView({
+      behavior: prefersReducedMotion ? "instant" : "smooth",
+      block: "start",
+    });
+    plainList.focus({ preventScroll: true });
+  }, [listView, prefersReducedMotion]);
   const stopTour = useCallback(() => {
     if (tourStartTimeoutRef.current !== null) {
       window.clearTimeout(tourStartTimeoutRef.current);
@@ -840,11 +973,12 @@ export default function MangoExperience({
   }, []);
   const openSearch = useCallback(() => {
     stopTour();
+    setAboutOpen(false);
     setMobileMenuOpen(false);
+    setSelectedBranch(null);
     setSearchOpen(true);
   }, [stopTour]);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const currentYear = useMemo(() => new Date().getFullYear(), []);
   const allItems = useMemo(() => getTreeItems(writings), [writings]);
   const visibleItems = useMemo(
     () => allItems.filter((item) => activeYear === null || item.year === null || item.year <= activeYear),
@@ -909,13 +1043,13 @@ export default function MangoExperience({
     )?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      previousFocus?.focus({ preventScroll: true });
     };
   }, [aboutOpen, mobileMenuOpen]);
 
   useEffect(() => {
     if (initialBranch === "contact") {
-      window.setTimeout(() => document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" }), 250);
+      window.setTimeout(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }), 250);
     }
   }, [initialBranch]);
 
@@ -940,13 +1074,9 @@ export default function MangoExperience({
       const detail = document.querySelector<HTMLElement>("#item-detail");
       if (!detail) return;
       detail.focus({ preventScroll: true });
-      detail.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [initialFocus, prefersReducedMotion]);
+  }, [initialFocus]);
 
   useEffect(() => {
     if (tourIndex === null || !focusTourPauseOnStartRef.current) return;
@@ -1000,6 +1130,7 @@ export default function MangoExperience({
   }
 
   function goToTree() {
+    if (!showHome) router.push("/");
     stopTour();
     setMobileMenuOpen(false);
     setSelectedBranch(null);
@@ -1008,10 +1139,6 @@ export default function MangoExperience({
   }
 
   function goToSection(id: string) {
-    if (id === "roots" || id === "contact") {
-      goToContact();
-      return;
-    }
     stopTour();
     setMobileMenuOpen(false);
     setSelectedBranch(null);
@@ -1021,18 +1148,18 @@ export default function MangoExperience({
       return;
     }
     setActiveSection(id);
-    section.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
+    // Let the menu release its scroll lock before measuring the destination.
+    window.requestAnimationFrame(() => {
+      section.scrollIntoView({ behavior: prefersReducedMotion ? "instant" : "smooth", block: "start" });
+    });
   }
 
   function goToContact() {
-    stopTour();
-    setMobileMenuOpen(false);
-    setSelectedBranch(null);
-    setActiveSection("contact");
-    document.getElementById("roots")?.scrollIntoView({
-      behavior: prefersReducedMotion ? "instant" : "smooth",
-      block: "start",
-    });
+    goToSection("contact");
+  }
+
+  function tryOjogor() {
+    demoRef.current?.showModal();
   }
 
   function openAbout() {
@@ -1054,6 +1181,7 @@ export default function MangoExperience({
 
   useEffect(() => {
     function handleKeydown(event: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         openSearch();
@@ -1066,8 +1194,7 @@ export default function MangoExperience({
         } else if (mobileMenuOpen) {
           closeMenu();
         } else if (selectedBranch) {
-          setSelectedBranch(null);
-          restoreFocusRef.current?.focus();
+          closeBranch();
         } else if (
           tourIndex !== null ||
           tourStartTimeoutRef.current !== null ||
@@ -1094,6 +1221,7 @@ export default function MangoExperience({
     setMobileMenuOpen(false);
     setListModeOverride(false);
     saveListView(false);
+    setProjectFilter("");
     setSearchOpen(false);
     restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setFocusedSlug(null);
@@ -1103,12 +1231,21 @@ export default function MangoExperience({
 
   function closeBranch() {
     setSelectedBranch(null);
-    restoreFocusRef.current?.focus();
+    window.requestAnimationFrame(() => {
+      const target = restoreFocusRef.current;
+      if (target?.isConnected) {
+        target.focus();
+      } else if (menuTriggerRef.current?.isConnected) {
+        menuTriggerRef.current.focus();
+      }
+    });
   }
 
   function toggleListView() {
     setSelectedBranch(null);
+    setMobileMenuOpen(false);
     const next = !listView;
+    focusListOnOpenRef.current = next;
     setListModeOverride(next);
     stopTour();
     saveListView(next);
@@ -1173,7 +1310,7 @@ export default function MangoExperience({
       setFocusedSlug(null);
       setHoveredSlug(null);
       setSelectedBranch(null);
-      document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
     } else {
       setListModeOverride(false);
       saveListView(false);
@@ -1198,11 +1335,11 @@ export default function MangoExperience({
   const prefillContactFromWebMcp = useCallback(
     (values: { fullname: string; email: string; message: string }) => {
       stopTour();
-        setSearchOpen(false);
+      setSearchOpen(false);
       setFocusedSlug(null);
       setHoveredSlug(null);
       setSelectedBranch(null);
-      document.getElementById("roots")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
       window.setTimeout(() => {
         const form = document.querySelector<HTMLFormElement>(".seed-form");
         if (!form) return;
@@ -1229,14 +1366,12 @@ export default function MangoExperience({
     [filterProjectsFromWebMcp, navigateFromWebMcp, prefillContactFromWebMcp],
   );
 
-  const headerLinks: { id: string; label: string; branch?: BranchId }[] = [
-    { id: "home", label: "Home" },
-    { id: "featured", label: "Work" },
-    { id: "journey", label: "Journey" },
-    { id: "writing", label: "Writing" },
-    { id: "education", label: "Education" },
-    { id: "awards", label: "Awards", branch: "awards" },
-    { id: "contact", label: "Contact" },
+  const headerLinks = [
+    { id: "home", label: "Home", action: goToTree },
+    { id: "featured", label: "Work", action: () => goToSection("featured") },
+    { id: "journey", label: "Journey", action: () => goToSection("journey") },
+    { id: "writing", label: "Writing", action: () => goToSection("writing") },
+    { id: "about", label: "About", action: openAbout },
   ];
 
   const branchButtons = branches.map((branch) => {
@@ -1275,58 +1410,69 @@ export default function MangoExperience({
         }
       }}
     >
-      <header className={`site-header${scrolled ? " header-condensed" : ""}`}>
-        <Link className="brand" href="/" onClick={goToTree} aria-label="Ratul Hasan Ruhan — home">
-          <span className="brand-avatar"><Image src={profile.portrait} alt="" width={40} height={40} priority /></span>
-          <span className="brand-copy"><strong>Ratul Hasan Ruhan</strong><small>{profile.title} · Dhaka</small></span>
+      <div className="scroll-progress" ref={scrollProgressRef} aria-hidden="true" />
+      <header className={`site-header${scrolled ? " header-condensed" : ""}${showHome ? " home-header" : ""}`}>
+        <Link className="signature" href="/" aria-label="Ratul Hasan Ruhan — home" onClick={showHome ? goToTree : undefined}>
+          <svg viewBox="0 0 112 50" fill="none" aria-hidden="true">
+            <g stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 19C12 9 41 2 39 13C38 21 17 26 13 26Q22 25 38 44M21 13Q14 29 11 40" />
+              <path d="M47 24C46 17 33 29 35 34C36 38 45 29 49 23C44 37 47 37 59 24M67 9C58 24 49 51 73 22C61 43 78 29 82 21C76 39 86 30 93 20C108 -3 94 0 88 24Q83 42 103 24M54 20L78 15" />
+            </g>
+            <circle cx="104" cy="31" r="3.2" fill="var(--accent)" />
+          </svg>
         </Link>
         <nav className="header-links" aria-label="Site navigation">
-          {headerLinks.map((link) => {
-            const active = link.branch ? selectedBranch === link.branch : !selectedBranch && activeSection === link.id;
+          {headerLinks.map(({ id, label, action }) => {
+            const active = aboutOpen ? id === "about" : showHome && !selectedBranch && activeSection === id;
             return (
               <button
-                key={link.id}
+                key={id}
                 className={active ? "nav-active" : ""}
                 aria-current={active ? "location" : undefined}
                 type="button"
-                onClick={() => (link.branch ? openBranch(link.branch) : link.id === "home" ? goToTree() : goToSection(link.id))}
+                onClick={action}
               >
-                {link.label}
+                {label}
               </button>
             );
           })}
         </nav>
         <div className="header-actions">
-          <button
-            className="search-trigger"
-            type="button"
-            onClick={openSearch}
-            aria-label={bangla ? "পোর্টফোলিও খুঁজুন" : "Search portfolio"}
-          >
-            <span aria-hidden="true">⌕</span><span>{bangla ? "খুঁজুন" : "Search"}</span><kbd>⌘K</kbd>
+          <button className="header-icon" type="button" onClick={openSearch} aria-label={bangla ? "পোর্টফোলিও খুঁজুন" : "Search portfolio"}>
+            <Search size={21} aria-hidden="true" />
           </button>
-          <a className="header-resume" href={profile.resume} download>Résumé</a>
-          <Link className="header-language" href="/bn/" aria-label="View Bangla portfolio">EN / বাং</Link>
+          <a className="resume-link" href={profile.resume} download>Résumé <Download size={16} aria-hidden="true" /></a>
+          <button
+            className="header-icon"
+            ref={menuTriggerRef}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="menu-sheet"
+            aria-label="Open menu"
+            type="button"
+            onClick={openMenu}
+          >
+            <MenuIcon size={22} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
       <main>
+        {children}
         {showHome && (
           <>
             <HomeHero
               branchCounts={branchCounts}
-              yearsBuilding={currentYear - 2016}
-              night={night}
+              night={requestedTime === "night"}
               season={season}
               bangla={bangla}
               onSelectBranch={openBranch}
-              onAbout={openAbout}
               onJump={goToSection}
+              onTryOjogor={tryOjogor}
             />
-            <FeaturedWork />
+            <FeaturedWork onOpenAll={() => openBranch("projects")} onAwards={() => openBranch("awards")} onTryOjogor={tryOjogor} />
+            <OjogorDemo ref={demoRef} />
             <HomeJourney onContact={goToContact} />
             <WritingShelf writings={writings} onOpenAll={() => openBranch("writing")} />
-            <EducationSection />
             <MomentsGallery />
             <SkillMarquee />
           </>
@@ -1520,8 +1666,6 @@ export default function MangoExperience({
           </>
         )}
 
-        {children}
-
         {listView ? (
           <PlainList writings={writings} onOpenBranch={openBranch} onReturnToTree={toggleListView} />
         ) : (
@@ -1530,6 +1674,17 @@ export default function MangoExperience({
 
         <ContactSoil bangla={bangla} compact={showHome} />
       </main>
+
+      {showBackToTop && (
+        <button
+          className="back-to-top"
+          type="button"
+          aria-label="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "instant" : "smooth" })}
+        >
+          <ArrowUp size={20} aria-hidden="true" />
+        </button>
+      )}
 
       {selectedBranch && !listView && (
         <BranchPanel
@@ -1554,30 +1709,6 @@ export default function MangoExperience({
         onHover={setHoveredSlug}
         bangla={bangla}
       />
-
-      <nav className="mobile-tabbar" aria-label="Primary navigation">
-        <button className={!selectedBranch && activeSection === "home" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "home" ? "page" : undefined} type="button" onClick={goToTree}>
-          <House size={19} aria-hidden="true" /><span>Home</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "featured" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "featured" ? "location" : undefined} type="button" onClick={() => goToSection("featured")}>
-          <FolderKanban size={19} aria-hidden="true" /><span>Work</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "journey" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "journey" ? "location" : undefined} type="button" onClick={() => goToSection("journey")}>
-          <Signpost size={19} aria-hidden="true" /><span>Journey</span>
-        </button>
-        <button className={!selectedBranch && activeSection === "writing" ? "tab-active" : ""} aria-current={!selectedBranch && activeSection === "writing" ? "location" : undefined} type="button" onClick={() => goToSection("writing")}>
-          <PenLine size={19} aria-hidden="true" /><span>Writing</span>
-        </button>
-        <button
-          ref={menuTriggerRef}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="menu-sheet"
-          type="button"
-          onClick={openMenu}
-        >
-          <MenuIcon size={19} aria-hidden="true" /><span>Menu</span>
-        </button>
-      </nav>
 
       <AnimatePresence>
         {mobileMenuOpen && (
@@ -1604,31 +1735,40 @@ export default function MangoExperience({
             >
               <div className="menu-sheet-top">
                 <div>
-                  <span className="eyebrow-kicker">The orchard</span>
                   <h2 id="menu-sheet-title">Explore Ratul&apos;s work</h2>
                 </div>
                 <button className="icon-button" type="button" onClick={closeMenu} aria-label="Close menu">×</button>
               </div>
               <nav className="menu-sheet-links" aria-label="Portfolio sections">
-                <button type="button" onClick={goToTree}>Home <span>Start here</span></button>
-                <button type="button" onClick={() => goToSection("journey")}>Journey <span>2016 → today</span></button>
-                <button type="button" onClick={() => goToSection("featured")}>Best work <span>Highlights</span></button>
-                <button type="button" onClick={() => goToSection("writing")}>Writing <span>Articles & notes</span></button>
-                <button type="button" onClick={() => goToSection("education")}>Education <span>Degrees & research</span></button>
-                <button type="button" onClick={() => goToSection("moments")}>Moments <span>Events & photos</span></button>
-                <button type="button" onClick={() => openBranch("projects")}>All projects <span>Everything I&apos;ve built</span></button>
-                <button type="button" onClick={() => openBranch("awards")}>Awards <span>Milestones</span></button>
-                <button type="button" onClick={() => openBranch("communities")}>Community <span>People & roles</span></button>
-                <button type="button" onClick={goToContact}>Contact <span>Get in touch</span></button>
+                <button type="button" onClick={openAbout}><UserRound size={16} aria-hidden="true" />About me <span>{profile.name}</span></button>
+                <button type="button" onClick={goToTree}><House size={16} aria-hidden="true" />Home <span>Start here</span></button>
+                <button type="button" onClick={() => goToSection("journey")}><Signpost size={16} aria-hidden="true" />Journey <span>2016 → today</span></button>
+                <button type="button" onClick={() => goToSection("featured")}><BriefcaseBusiness size={16} aria-hidden="true" />Selected work <span>Highlights</span></button>
+                <button type="button" onClick={toggleListView}><FolderKanban size={16} aria-hidden="true" />{listView ? "Tree view" : "List view"} <span>Browse everything</span></button>
+                <button type="button" onClick={() => goToSection("writing")}><PenLine size={16} aria-hidden="true" />Writing <span>Articles & notes</span></button>
+                <button type="button" onClick={() => goToSection("journey")}><GraduationCap size={16} aria-hidden="true" />Education <span>In the journey</span></button>
+                <button type="button" onClick={() => goToSection("moments")}><Camera size={16} aria-hidden="true" />Moments <span>Events & photos</span></button>
+                <button type="button" onClick={() => openBranch("projects")}><FolderKanban size={16} aria-hidden="true" />All projects <span>Everything I&apos;ve built</span></button>
+                <button type="button" onClick={() => openBranch("awards")}><Trophy size={16} aria-hidden="true" />Awards <span>Milestones</span></button>
+                <button type="button" onClick={() => openBranch("communities")}><UsersRound size={16} aria-hidden="true" />Community <span>People & roles</span></button>
+                <button type="button" onClick={goToContact}><Handshake size={16} aria-hidden="true" />Contact <span>Get in touch</span></button>
               </nav>
               <div className="menu-sheet-actions">
                 <a className="primary-action" href={profile.resume} download>Download résumé <span aria-hidden="true">↓</span></a>
-                <Link className="text-action" href="/bn/">বাংলা portfolio <span aria-hidden="true">↗</span></Link>
+                <Link className="text-action" href="/bn/" prefetch={false}>বাংলা portfolio <span aria-hidden="true">↗</span></Link>
               </div>
-              <div className="menu-social-links" aria-label="Social profiles">
-                {profile.sameAs.map((url) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer">{profileLinkLabel(url)}</a>
-                ))}
+              <ThemeSwatches activeTheme={activeTheme} onSelect={changeTheme} className="menu-theme-swatches" />
+              <div className="menu-link-groups">
+                <section><h3>Profiles</h3><div className="menu-social-links">
+                  {profile.sameAs.filter((url) => !url.includes("ratulruhan.cv") && !url.includes("ratuler.vercel") && !url.includes("ratulhasan.web.app")).map((url) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer">{profileLinkLabel(url)}</a>
+                  ))}
+                </div></section>
+                <section><h3>Other sites</h3><div className="menu-social-links">
+                  {["https://ratulruhan.cv", "https://also.ratulruhan.cv", "https://ratuler.vercel.app", "https://ratulhasan.web.app"].map((url) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer">{new URL(url).hostname}</a>
+                  ))}
+                </div></section>
               </div>
             </motion.section>
           </motion.div>
@@ -1676,15 +1816,6 @@ export default function MangoExperience({
       </AnimatePresence>
 
       {toast && <motion.div className="toast-message" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{toast}</motion.div>}
-
-      <button
-        className="floating-search"
-        type="button"
-        onClick={openSearch}
-        aria-label={bangla ? "গাছ খুঁজুন" : "Search portfolio"}
-      >
-        <span aria-hidden="true">⌕</span><span>{bangla ? "গাছ খুঁজুন" : "Search the tree"}</span>
-      </button>
 
     </div>
     </MotionConfig>
